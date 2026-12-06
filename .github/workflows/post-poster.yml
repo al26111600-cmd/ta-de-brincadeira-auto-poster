@@ -1,0 +1,41 @@
+name: Postar pôster no Instagram
+
+# 1 pôster novo por hora na @tadeb.rincadeira, sem cartão de aprovação.
+# O workflow busca a notícia, monta o pôster com a foto ORIGINAL da
+# matéria e publica pela API oficial do Meta (Instagram Graph API).
+on:
+  schedule:
+    - cron: "0 * * * *" # todo início de hora (UTC)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Só montar o pôster, sem publicar"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: post-poster
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Buscar notícia, montar pôster e publicar
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python scripts/post.py ${{ inputs.dry_run && '--dry-run' || '' }}
