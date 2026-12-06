@@ -1,0 +1,34 @@
+name: Renovar token do Instagram
+
+# O token de longa duração do Instagram dura 60 dias. Este workflow roda
+# 1x por semana, renova o token e atualiza o segredo IG_ACCESS_TOKEN.
+# Precisa do segredo opcional GH_PAT (PAT clássico com escopo `repo`),
+# porque o GITHUB_TOKEN não pode gerenciar segredos. Sem GH_PAT o
+# workflow só avisa — o token NÃO é renovado para não se perder.
+on:
+  schedule:
+    - cron: "0 3 * * 0" # todo domingo, 03h UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Renovar token e atualizar segredo
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python scripts/refresh_token.py
